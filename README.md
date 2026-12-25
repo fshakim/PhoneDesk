@@ -108,7 +108,8 @@ Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke f
 ## Status pengujian
 
 - Mode adb: emulator Android 14, serta Oppo CPH1923 (Android 9) lewat USB dan Tailscale.
-- Aplikasi pendamping: emulator Android 9. **Belum diuji di HP asli** maupun Android 10 ke atas.
+- Aplikasi pendamping: emulator Android 9, dan sudah berhasil dipakai di Oppo CPH1923 (Android 9).
+  Belum diuji di Android 10 ke atas.
 
 ## Batasan
 

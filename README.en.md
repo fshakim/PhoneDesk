@@ -110,7 +110,8 @@ Screenshots are saved to `~/Pictures/PhoneDesk` in adb mode, and to the browser'
 ## Test status
 
 - adb mode: Android 14 emulator, and an Oppo CPH1923 (Android 9) over USB and Tailscale.
-- Companion app: Android 9 emulator. **Not yet tested on a physical phone** or on Android 10 and up.
+- Companion app: Android 9 emulator, and used successfully on an Oppo CPH1923 (Android 9).
+  Not yet tested on Android 10 and up.
 
 ## Limitations
 
