@@ -104,8 +104,31 @@ function onPacket(buffer) {
   decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: pts, data }));
 }
 
+// Panduan layar kunci: posisinya berupa pecahan layar HP, ditaruh tepat di atas canvas.
+let guide = [];
+
+function renderGuide() {
+  const layer = $('guide');
+  layer.replaceChildren();
+  if (canvas.hidden) return;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  Object.assign(layer.style, { left: `${canvas.offsetLeft}px`, top: `${canvas.offsetTop}px`, width: `${width}px`, height: `${height}px` });
+  for (const item of guide) {
+    const size = Math.min(item.w * width, item.h * height) * 0.75;
+    const dot = document.createElement('div');
+    dot.textContent = item.l;
+    Object.assign(dot.style, { left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.42}px` });
+    layer.append(dot);
+  }
+}
+new ResizeObserver(renderGuide).observe(canvas);
+window.addEventListener('resize', renderGuide);
+
 function showPlaceholder(text) {
   resetDecoder();
+  guide = [];
+  $('guide').replaceChildren();
   canvas.hidden = true;
   $('placeholder').hidden = false;
   $('placeholderText').textContent = text;
@@ -160,6 +183,10 @@ function onMessage(msg) {
     case 'notifications':
       notifications = msg.list;
       renderNotifications();
+      break;
+    case 'guide':
+      guide = msg.items;
+      renderGuide();
       break;
     case 'clipboard':
       navigator.clipboard.writeText(msg.text).then(() => toast('Teks dari HP disalin ke clipboard laptop'), () => {});

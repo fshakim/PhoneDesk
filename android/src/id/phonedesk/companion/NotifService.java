@@ -1,5 +1,6 @@
 package id.phonedesk.companion;
 
+import android.content.ComponentName;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.RemoteInput;
@@ -30,6 +31,7 @@ public class NotifService extends NotificationListenerService {
     @Override
     public void onListenerDisconnected() {
         instance = null;
+        requestRebind(new ComponentName(this, NotifService.class)); // tidak berpengaruh bila izinnya dicabut
     }
 
     @Override

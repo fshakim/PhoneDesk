@@ -23,7 +23,7 @@ View and control an Android phone from a Linux laptop over USB, the same network
 | App installed on the phone | No | Once |
 | Works without a cable | Depends on the phone | Yes |
 | Reply / dismiss notifications | No | Yes |
-| Touch and typing | Smoother | Gestures run when the mouse is released |
+| Touch and typing | Smoother | Live; text is inserted into fields |
 | Turn the phone screen off while mirroring | Yes | No |
 | Android version | 5 and up | 9 and up |
 
@@ -96,6 +96,15 @@ Install Tailscale on the phone and the laptop with the same account, make sure b
 
 Screenshots are saved to `~/Pictures/PhoneDesk` in adb mode, and to the browser's download folder in app mode.
 
+## Lock screen (PIN / pattern)
+
+Android protects the PIN, pattern and password screens, so the companion app may show them as black.
+PhoneDesk draws **position guides**: pattern dots or number keys on top of the screen. Click or draw as usual.
+Only the positions are sent, not the screen contents or what you enter. USB (adb) mode on Android 10 and below
+shows the lock screen itself.
+
+The guides are recognised from the stock Android lock screen. On a manufacturer's own lock screen they may not appear.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -105,6 +114,7 @@ Screenshots are saved to `~/Pictures/PhoneDesk` in adb mode, and to the browser'
 | Screen shows but clicks do nothing | Xiaomi: *USB debugging (Security settings)*. Oppo/Realme: *Disable permission monitoring*. |
 | Cannot connect over Tailscale | Check that the Tailscale VPN on the phone really is *Connected*. |
 | Connection drops when unplugging | Use the companion app. |
+| No notifications (companion app) | On the phone, open **Notification access**, turn PhoneDesk off and on again. |
 | The phone app gets killed | Disable battery optimisation and allow auto-start. |
 
 ## Test status
@@ -112,6 +122,7 @@ Screenshots are saved to `~/Pictures/PhoneDesk` in adb mode, and to the browser'
 - adb mode: Android 14 emulator, and an Oppo CPH1923 (Android 9) over USB and Tailscale.
 - Companion app: Android 9 emulator, and used successfully on an Oppo CPH1923 (Android 9).
   Not yet tested on Android 10 and up.
+- Live gestures, latency control and lock screen guides: tested on the Android 9 emulator only.
 
 ## Limitations
 
@@ -119,8 +130,8 @@ Screenshots are saved to `~/Pictures/PhoneDesk` in adb mode, and to the browser'
 - Android only.
 - Apps that block screen capture (banking apps, for example) show a black screen.
 - adb mode: notifications are polled about every 2.5 seconds; you can view and open them, but not reply or dismiss.
-- App mode: text is inserted into the focused field (Enter does not send on Android 9), and drag-and-drop is only
-  visible after the mouse is released. On Android 14 and up, screen capture consent is asked on every connection.
+- App mode: text is inserted into the focused field (Enter does not send on Android 9). On a slow network the picture
+  gets blurrier and some frames are skipped so it keeps up with the phone. On Android 14 and up, screen capture consent is asked on every connection.
 
 ## Security
 

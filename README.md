@@ -21,7 +21,7 @@ Tampilkan dan kendalikan HP Android dari laptop Linux, lewat USB, jaringan yang 
 | Pasang aplikasi di HP | Tidak perlu | Sekali |
 | Tanpa kabel | Tergantung HP | Ya |
 | Balas / hapus notifikasi | Tidak | Ya |
-| Sentuh dan ketik | Lebih mulus | Gerakan dijalankan saat mouse dilepas |
+| Sentuh dan ketik | Lebih mulus | Langsung; ketikan diisikan ke kolom |
 | Matikan layar HP sambil dipantau | Bisa | Tidak |
 | Versi Android | 5 ke atas | 9 ke atas |
 
@@ -94,6 +94,15 @@ Pasang Tailscale di HP dan laptop dengan akun yang sama, pastikan statusnya *Con
 
 Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke folder unduhan browser.
 
+## Layar kunci (PIN / pola)
+
+Android melindungi layar PIN, pola, dan password, sehingga di aplikasi pendamping bagian itu bisa tampil hitam.
+PhoneDesk menampilkan **panduan posisi**: titik pola atau tombol angka di atas layar. Klik atau gambar seperti biasa.
+Yang dikirim hanya letaknya, bukan isi layar atau apa yang kamu masukkan. Mode USB (adb) di Android 10 ke bawah
+menampilkan layar kuncinya langsung.
+
+Panduan dikenali dari layar kunci bawaan Android. Pada tampilan kunci buatan pabrik HP, panduannya bisa tidak muncul.
+
 ## Masalah umum
 
 | Gejala | Penyebab dan solusi |
@@ -103,6 +112,7 @@ Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke f
 | Tampil tetapi tidak bisa diklik | Xiaomi: *Debug USB (Setelan keamanan)*. Oppo/Realme: *Nonaktifkan pemantauan izin*. |
 | Tidak bisa lewat Tailscale | Pastikan VPN Tailscale di HP benar-benar *Connected*. |
 | Sambungan mati saat kabel dicabut | Pakai aplikasi pendamping. |
+| Notifikasi tidak muncul (aplikasi pendamping) | Di HP, cari **Akses notifikasi**, matikan lalu nyalakan PhoneDesk. |
 | Aplikasi di HP mati sendiri | Matikan penghematan baterai dan izinkan mulai otomatis. |
 
 ## Status pengujian
@@ -110,6 +120,7 @@ Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke f
 - Mode adb: emulator Android 14, serta Oppo CPH1923 (Android 9) lewat USB dan Tailscale.
 - Aplikasi pendamping: emulator Android 9, dan sudah berhasil dipakai di Oppo CPH1923 (Android 9).
   Belum diuji di Android 10 ke atas.
+- Sentuhan langsung, pengendali keterlambatan, dan panduan layar kunci: baru diuji di emulator Android 9.
 
 ## Batasan
 
@@ -117,8 +128,8 @@ Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke f
 - Hanya Android.
 - Aplikasi yang melarang tangkapan layar (mis. perbankan) tampil hitam.
 - Mode adb: notifikasi dibaca tiap ±2,5 detik; bisa dilihat dan dibuka, tidak bisa dibalas atau dihapus.
-- Mode aplikasi: ketikan diisikan ke kolom yang sedang fokus (Enter di Android 9 tidak mengirim), dan seret-lepas
-  baru terlihat setelah mouse dilepas. Di Android 14 ke atas, izin rekam layar diminta setiap kali tersambung.
+- Mode aplikasi: ketikan diisikan ke kolom yang sedang fokus (Enter di Android 9 tidak mengirim). Saat jaringan lambat,
+  gambar diburamkan dan sebagian frame dilewati agar tetap mengikuti HP. Di Android 14 ke atas, izin rekam layar diminta setiap kali tersambung.
 
 ## Keamanan
 

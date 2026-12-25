@@ -1,5 +1,7 @@
 package id.phonedesk.companion;
 
+import android.service.notification.NotificationListenerService;
+import android.content.ComponentName;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -212,6 +214,11 @@ public class CoreService extends Service {
 
         next.quality(hello.optInt("maxSize", 1280), hello.optInt("bitRate", 4_000_000), hello.optInt("maxFps", 30));
         sendNotifications();
+        // Sistem HP kadang memutus layanan notifikasi; minta disambungkan lagi.
+        if (NotifService.instance == null) NotificationListenerService.requestRebind(new ComponentName(this, NotifService.class));
+        lastGuide = "[]";
+        main.removeCallbacks(pushGuide);
+        main.post(pushGuide);
         if (ControlService.instance == null) {
             send(message("error", "msg", "Kendali belum aktif: nyalakan PhoneDesk di Setelan > Aksesibilitas HP."));
         }
@@ -227,7 +234,10 @@ public class CoreService extends Service {
             session = null;
             if (streamer != null) streamer.stop();
             streamer = null;
-            if (ControlService.instance != null) ControlService.instance.restoreRotation();
+            if (ControlService.instance != null) {
+                ControlService.instance.release();
+                ControlService.instance.restoreRotation();
+            }
             cpuLock.release();
             wifiLock.release();
             main.postDelayed(releaseCapture, RELEASE_CAPTURE_AFTER);
@@ -366,6 +376,22 @@ public class CoreService extends Service {
         Session current = session;
         if (current != null) current.send(object);
     }
+
+    // Selama layar kunci terbuka, kirim letak tombol PIN / titik pola bila berubah.
+    private String lastGuide = "[]";
+    private final Runnable pushGuide = new Runnable() {
+        @Override
+        public void run() {
+            if (session == null) return;
+            ControlService control = ControlService.instance;
+            JSONArray items = control == null ? new JSONArray() : control.lockGuide();
+            if (!items.toString().equals(lastGuide)) {
+                lastGuide = items.toString();
+                send(message("guide", "items", items));
+            }
+            main.postDelayed(this, 600);
+        }
+    };
 
     private final Runnable pushNotifications = () -> {
         NotifService service = NotifService.instance;

@@ -177,7 +177,7 @@ wss.on('connection', (ws) => {
       s.on('packet', (frame) => current() && ws.send(frame));
       s.on('message', (m) => {
         if (m.t === 'notifications') onList(m.list);
-        else if (current() && ['info', 'error', 'clipboard'].includes(m.t)) send(m);
+        else if (current() && ['info', 'error', 'clipboard', 'guide'].includes(m.t)) send(m);
       });
     } else {
       s.on('size', (size) => current() && send({ t: 'size', ...size }));

@@ -2,9 +2,11 @@ package id.phonedesk.companion;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.app.KeyguardManager;
 import android.content.ContentResolver;
 import android.graphics.Path;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -16,17 +18,31 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
+
+import java.util.Locale;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.ArrayDeque;
 
 /** Menjalankan sentuhan, tombol, dan ketikan dari laptop. */
 public class ControlService extends AccessibilityService {
     static volatile ControlService instance;
 
-    private final List<float[]> stroke = new ArrayList<>();
-    private long strokeStart;
+    // Sentuhan yang sedang berjalan.
+    private GestureDescription.StrokeDescription stroke;
+    private boolean inFlight;
+    private boolean down;
+    private float[] sent;
+    private float[] target;
+    private long sentAt;
+    // Sentuhan berikutnya, bila datang sebelum yang sekarang selesai dikirim (ketuk ganda).
+    private float[] queuedStart;
+    private float[] queuedEnd;
+    private boolean queuedDown;
     private float scrollX;
     private float scrollY;
     private float scrollAtX;
@@ -99,34 +115,96 @@ public class ControlService extends AccessibilityService {
         };
     }
 
-    // Gerakan dikumpulkan lalu dimainkan saat tombol mouse dilepas, dengan lama yang sama.
+    // Sentuhan diteruskan langsung: satu gerakan bersambung (continueStroke), potongan demi potongan.
     private void touch(int action, float[] p) {
         if (action == 0) {
-            stroke.clear();
-            strokeStart = SystemClock.uptimeMillis();
-            stroke.add(p);
+            if (stroke != null && !down) {
+                queuedStart = p;
+                queuedEnd = p;
+                queuedDown = true;
+            } else {
+                begin(p);
+            }
             return;
         }
-        if (stroke.isEmpty()) return;
-        float[] last = stroke.get(stroke.size() - 1);
-        if (last[0] != p[0] || last[1] != p[1]) stroke.add(p);
-        if (action != 1) return;
+        if (queuedStart != null) {
+            queuedEnd = p;
+            if (action == 1) queuedDown = false;
+            return;
+        }
+        if (!down) return;
+        target = p;
+        if (action == 1) down = false;
+        if (!inFlight) advance();
+    }
 
+    private void begin(float[] p) {
+        target = p;
+        sent = p;
+        down = true;
         Path path = new Path();
-        path.moveTo(stroke.get(0)[0], stroke.get(0)[1]);
-        boolean moved = false;
-        for (float[] q : stroke) {
-            path.lineTo(q[0], q[1]);
-            moved |= Math.hypot(q[0] - stroke.get(0)[0], q[1] - stroke.get(0)[1]) > 24;
-        }
-        long held = SystemClock.uptimeMillis() - strokeStart;
-        if (!moved) {
-            path = new Path();
-            path.moveTo(stroke.get(0)[0], stroke.get(0)[1]);
-        }
-        long duration = Math.max(1, Math.min(held, moved ? 2000 : 5000));
-        stroke.clear();
-        gesture(path, duration, null);
+        path.moveTo(p[0], p[1]);
+        segment(new GestureDescription.StrokeDescription(path, 0, 1, true));
+    }
+
+    /** Angkat "jari" kalau sedang menempel, misalnya saat laptop terputus. */
+    void release() {
+        queuedDown = false;
+        if (!down) return;
+        down = false;
+        if (!inFlight) advance();
+    }
+
+    /** Sambung gerakan sampai titik terbaru. Selama jari diam, tidak ada yang perlu dikirim. */
+    private void advance() {
+        if (stroke == null) return;
+        boolean moved = sent[0] != target[0] || sent[1] != target[1];
+        if (down && !moved) return;
+        Path path = new Path();
+        path.moveTo(sent[0], sent[1]);
+        if (moved) path.lineTo(target[0], target[1]);
+        long duration = Math.max(16, Math.min(SystemClock.uptimeMillis() - sentAt, 40));
+        sent = target;
+        segment(stroke.continueStroke(path, 0, duration, down));
+    }
+
+    private void segment(GestureDescription.StrokeDescription next) {
+        stroke = next;
+        inFlight = true;
+        sentAt = SystemClock.uptimeMillis();
+        GestureDescription gesture = new GestureDescription.Builder().addStroke(next).build();
+        boolean accepted = dispatchGesture(gesture, new GestureResultCallback() {
+            @Override
+            public void onCompleted(GestureDescription description) {
+                if (stroke != next) return;
+                inFlight = false;
+                if (next.willContinue()) {
+                    advance();
+                    return;
+                }
+                stroke = null;
+                if (queuedStart == null) return;
+                float[] end = queuedEnd;
+                boolean stillDown = queuedDown;
+                begin(queuedStart);
+                queuedStart = null;
+                target = end;
+                down = stillDown;
+            }
+
+            @Override
+            public void onCancelled(GestureDescription description) {
+                if (stroke == next) reset();
+            }
+        }, null);
+        if (!accepted) reset();
+    }
+
+    private void reset() {
+        stroke = null;
+        inFlight = false;
+        down = false;
+        queuedStart = null;
     }
 
     private void gesture(Path path, long duration, Runnable done) {
@@ -149,6 +227,7 @@ public class ControlService extends AccessibilityService {
 
     // Roda mouse ditiru dengan usapan; putaran cepat digabung agar tidak saling membatalkan.
     private void scroll(float[] at, float dx, float dy) {
+        if (down) return; // gulir akan membatalkan sentuhan yang sedang berjalan
         scrollAtX = at[0];
         scrollAtY = at[1];
         scrollX += dx;
@@ -175,6 +254,76 @@ public class ControlService extends AccessibilityService {
         path.lineTo(Math.max(1, Math.min(startX + moveX, screen.x - 2)), Math.max(1, Math.min(startY + moveY, screen.y - 2)));
         scrolling = true;
         gesture(path, 220, this::flushScroll);
+    }
+
+    // --- Panduan layar kunci ------------------------------------------------
+    // Layar PIN/pola tampil hitam di laptop (dilindungi Android). Yang dikirim hanya letak
+    // titik dan tombolnya, sebagai pecahan ukuran layar. Isi yang diketik tidak dibaca.
+
+    JSONArray lockGuide() {
+        if (!screenOn() || !getSystemService(KeyguardManager.class).isKeyguardLocked()) return new JSONArray();
+        List<AccessibilityNodeInfo> keys = new ArrayList<>();
+        AccessibilityNodeInfo pattern = null;
+        ArrayDeque<AccessibilityNodeInfo> nodes = new ArrayDeque<>();
+        for (AccessibilityWindowInfo window : getWindows()) {
+            AccessibilityNodeInfo root = window.getRoot();
+            if (root != null) nodes.add(root);
+        }
+        for (int visited = 0; !nodes.isEmpty() && visited < 600; visited++) {
+            AccessibilityNodeInfo node = nodes.poll();
+            if (node.isVisibleToUser()) {
+                if (keyLabel(node) != null) keys.add(node);
+                String id = String.valueOf(node.getViewIdResourceName()).toLowerCase(Locale.ROOT);
+                if (pattern == null && id.contains("pattern") && isSquare(node)) pattern = node;
+            }
+            for (int i = 0; i < node.getChildCount(); i++) {
+                AccessibilityNodeInfo child = node.getChild(i);
+                if (child != null) nodes.add(child);
+            }
+        }
+
+        Point screen = ScreenStreamer.screenSize(this);
+        JSONArray items = new JSONArray();
+        Rect r = new Rect();
+        try {
+            if (pattern != null) {
+                pattern.getBoundsInScreen(r);
+                for (int i = 0; i < 9; i++) {
+                    items.put(item("", r.left + r.width() * (i % 3 * 2 + 1) / 6f, r.top + r.height() * (i / 3 * 2 + 1) / 6f,
+                            r.width() / 5f, r.height() / 5f, screen));
+                }
+            } else if (keys.size() >= 10) {
+                for (AccessibilityNodeInfo key : keys) {
+                    key.getBoundsInScreen(r);
+                    items.put(item(keyLabel(key), r.exactCenterX(), r.exactCenterY(), r.width(), r.height(), screen));
+                }
+            }
+        } catch (JSONException e) {
+            return new JSONArray();
+        }
+        return items;
+    }
+
+    private static JSONObject item(String label, float x, float y, float w, float h, Point screen) throws JSONException {
+        return new JSONObject().put("l", label).put("x", x / screen.x).put("y", y / screen.y)
+                .put("w", w / screen.x).put("h", h / screen.y);
+    }
+
+    private boolean isSquare(AccessibilityNodeInfo node) {
+        Rect r = new Rect();
+        node.getBoundsInScreen(r);
+        return r.width() > ScreenStreamer.screenSize(this).x / 3 && Math.abs(r.width() - r.height()) < r.width() / 4;
+    }
+
+    /** Tombol keypad: dikenali dari id bawaan Android, atau dari keterangannya (satu angka) bila bisa diklik. */
+    private static String keyLabel(AccessibilityNodeInfo node) {
+        String id = String.valueOf(node.getViewIdResourceName());
+        if (id.matches(".*:id/key[0-9]")) return id.substring(id.length() - 1);
+        if (id.endsWith(":id/delete_button")) return "⌫";
+        if (id.endsWith(":id/key_enter")) return "OK";
+        CharSequence text = node.getContentDescription() != null ? node.getContentDescription() : node.getText();
+        return node.isClickable() && text != null && text.length() == 1 && Character.isDigit(text.charAt(0))
+                ? text.toString() : null;
     }
 
     // --- Tombol -------------------------------------------------------------

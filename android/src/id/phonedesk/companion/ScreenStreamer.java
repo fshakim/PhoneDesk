@@ -62,6 +62,7 @@ final class ScreenStreamer implements DisplayManager.DisplayListener {
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 5);
             format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 200_000);
             format.setFloat("max-fps-to-encoder", session.maxFps);
+            format.setInteger(MediaFormat.KEY_PRIORITY, 0); // waktu nyata
             codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             surface = codec.createInputSurface();
@@ -90,6 +91,7 @@ final class ScreenStreamer implements DisplayManager.DisplayListener {
 
     private void drainLoop() {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+        int bitRate = session.bitRate;
         try {
             while (running) {
                 int index = codec.dequeueOutputBuffer(info, 100_000);
@@ -103,6 +105,12 @@ final class ScreenStreamer implements DisplayManager.DisplayListener {
                     if (session.video(config, key, info.presentationTimeUs, data)) requestKeyFrame();
                 }
                 codec.releaseOutputBuffer(index, false);
+                if (session.currentBitRate() != bitRate) {
+                    bitRate = session.currentBitRate();
+                    Bundle parameters = new Bundle();
+                    parameters.putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitRate);
+                    codec.setParameters(parameters);
+                }
             }
         } catch (IllegalStateException e) {
             if (running) Log.w(CoreService.TAG, "encoder berhenti", e);

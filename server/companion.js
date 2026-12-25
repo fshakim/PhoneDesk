@@ -230,7 +230,9 @@ export async function install(serial, progress = () => {}) {
   };
   const control = `${PACKAGE}/${PACKAGE}.ControlService`;
   await attempt('rekam layar', `appops set ${PACKAGE} PROJECT_MEDIA allow`);
-  await attempt('notifikasi', `cmd notification allow_listener ${PACKAGE}/${PACKAGE}.NotifService`);
+  // Cabut dulu lalu izinkan lagi: setelah APK diperbarui, layanan notifikasi kadang tidak tersambung ulang.
+  const listener = `${PACKAGE}/${PACKAGE}.NotifService`;
+  await attempt('notifikasi', `cmd notification disallow_listener ${listener}; sleep 1; cmd notification allow_listener ${listener}`);
   await attempt('rotasi', `appops set ${PACKAGE} WRITE_SETTINGS allow`);
   await attempt('tanpa penghematan baterai', `dumpsys deviceidle whitelist +${PACKAGE}`);
   const enabled = (await shell(serial, 'settings get secure enabled_accessibility_services')).trim();
