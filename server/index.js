@@ -103,6 +103,7 @@ wss.on('connection', (ws) => {
   clearTimeout(exitTimer);
   let session = null;
   let stopNotifications = null;
+  let side = null; // mode adb: sambungan tambahan ke aplikasi pendamping untuk notifikasi
   let desktop = true;
   let serial = null;
   let lastDevices = '';
@@ -150,7 +151,38 @@ wss.on('connection', (ws) => {
     s?.stop();
     stopNotifications?.();
     stopNotifications = null;
+    const link = side;
+    side = null;
+    link?.stop();
     serial = null;
+  }
+
+  // Mode adb tidak bisa membalas atau menghapus notifikasi. Kalau HP ini sudah dipasangi aplikasi
+  // pendamping, notifikasi (dan panduan layar kunci) diambil dari sana; bila gagal, tetap lewat adb.
+  function attachSide(id, { current, onList, poll }) {
+    const link = new companion.CompanionSession(id, 'sedang', { video: false });
+    let listing = false;
+    side = link;
+    link.on('message', (m) => {
+      if (side !== link || !current()) return;
+      if (m.t === 'notifications') {
+        if (!listing) {
+          listing = true;
+          stopNotifications?.();
+          stopNotifications = null;
+        }
+        onList(m.list);
+      } else if (['info', 'error', 'guide'].includes(m.t)) send(m);
+    });
+    link.on('close', () => {
+      if (side !== link) return;
+      side = null;
+      if (!current()) return;
+      send({ t: 'guide', items: [] });
+      if (listing) stopNotifications = poll();
+    });
+    // Aplikasi versi lama tidak mengenal sambungan tanpa video.
+    link.start().then(() => link.version < 2 && link.stop(), () => link.stop());
   }
 
   async function start(target, quality) {
@@ -189,7 +221,10 @@ wss.on('connection', (ws) => {
         header.writeBigUInt64BE(pts, 1);
         ws.send(Buffer.concat([header, data]));
       });
-      stopNotifications = watchNotifications(target, { onList, onError: fail });
+      const poll = () => watchNotifications(target, { onList, onError: fail });
+      stopNotifications = poll();
+      const paired = companion.companions().find((c) => c.device === target);
+      if (paired) attachSide(companion.serialOf(paired), { current, onList, poll });
     }
     try {
       await s.start();
@@ -211,6 +246,7 @@ wss.on('connection', (ws) => {
 
   // Perintah kendali diteruskan apa adanya; tiap jenis sesi menerjemahkannya sendiri.
   const control = (m) => session?.command(m);
+  const notificationAction = (m) => (side || session)?.command(m);
 
   const handlers = {
     list: () => refreshDevices(true),
@@ -260,8 +296,9 @@ wss.on('connection', (ws) => {
     screen: control,
     panel: control,
     openNotification: control,
-    dismiss: control,
-    reply: control,
+    dismiss: notificationAction,
+    dismissAll: notificationAction,
+    reply: notificationAction,
     rotate: (m) => (session instanceof companion.CompanionSession ? control(m) : rotate()),
     installCompanion: async (m) => {
       const { companion: added, failed } = await companion.install(m.serial, info);

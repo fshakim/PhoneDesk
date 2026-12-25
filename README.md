@@ -2,7 +2,7 @@
 
 **Bahasa Indonesia** · [English](README.en.md)
 
-Tampilkan dan kendalikan HP Android dari laptop Linux, lewat USB, jaringan yang sama (Wi-Fi/LAN), atau
+Tampilkan dan kendalikan HP Android dari laptop Linux atau Windows, lewat USB, jaringan yang sama (Wi-Fi/LAN), atau
 [Tailscale](https://tailscale.com). Layar HP, notifikasi, dan tombol kendali ada dalam satu jendela.
 
 ## Fitur
@@ -10,7 +10,7 @@ Tampilkan dan kendalikan HP Android dari laptop Linux, lewat USB, jaringan yang 
 - **Layar HP** tampil di laptop: klik untuk mengetuk, geser untuk mengusap, ketik dari keyboard laptop.
 - **Notifikasi** HP di panel samping dan sebagai notifikasi desktop.
 - **Tombol kendali:** Kembali, Beranda, Terbaru, volume, daya, media, panel notifikasi, rotasi, foto layar, layar penuh.
-- **Balas dan hapus notifikasi** (lewat aplikasi pendamping).
+- **Balas, hapus, dan hapus semua notifikasi** (butuh aplikasi pendamping; berlaku di kedua mode).
 - **Cari HP otomatis** di LAN dan Tailscale.
 - Tiga pilihan kualitas video untuk menyesuaikan kecepatan jaringan.
 
@@ -20,14 +20,14 @@ Tampilkan dan kendalikan HP Android dari laptop Linux, lewat USB, jaringan yang 
 |---|---|---|
 | Pasang aplikasi di HP | Tidak perlu | Sekali |
 | Tanpa kabel | Tergantung HP | Ya |
-| Balas / hapus notifikasi | Tidak | Ya |
+| Balas / hapus notifikasi | Bila aplikasi pendamping terpasang | Ya |
 | Sentuh dan ketik | Lebih mulus | Langsung; ketikan diisikan ke kolom |
 | Matikan layar HP sambil dipantau | Bisa | Tidak |
 | Versi Android | 5 ke atas | 9 ke atas |
 
 ## Kebutuhan
 
-- Linux (dikembangkan di Linux Mint 22.3)
+- Linux (dikembangkan di Linux Mint 22.3) atau Windows 10/11 ([lihat di bawah](#windows))
 - Node.js 20 atau lebih baru
 - `adb` (Android platform-tools)
 - Google Chrome atau Chromium (dibutuhkan WebCodecs untuk video)
@@ -42,6 +42,24 @@ npm install                 # sekali saja
 bash phonedesk.sh           # buka aplikasinya
 bash install-shortcut.sh    # opsional: masukkan ke menu aplikasi
 ```
+
+## Windows
+
+1. Pasang [Node.js](https://nodejs.org) versi LTS.
+2. Unduh [Android platform-tools](https://developer.android.com/tools/releases/platform-tools), ekstrak ke
+   `C:\platform-tools` (kalau Android Studio sudah terpasang, langkah ini tidak perlu).
+3. Unduh proyek ini (`git clone` atau **Code → Download ZIP**), lalu klik dua kali **`phonedesk.cmd`**.
+   Pertama kali, dependensinya dipasang otomatis.
+4. Opsional, buat pintasan di Desktop dan menu Start:
+   `powershell -ExecutionPolicy Bypass -File windows\install-shortcut.ps1`
+
+PhoneDesk terbuka di Google Chrome, atau Microsoft Edge bila Chrome tidak ada. Sebagian HP perlu
+[driver USB](https://developer.android.com/studio/run/oem-usb) agar dikenali Windows.
+
+Pengaturan disimpan di `%APPDATA%\PhoneDesk`. Notifikasi desktop muncul atas nama *Windows PowerShell*.
+Kalau pernah memasang aplikasi pendamping dari laptop lain, pasang ulang dari laptop ini.
+
+> Dukungan Windows **belum diuji di komputer Windows asli**.
 
 ## Persiapan di HP (sekali saja)
 
@@ -112,7 +130,7 @@ Panduan dikenali dari layar kunci bawaan Android. Pada tampilan kunci buatan pab
 | Tampil tetapi tidak bisa diklik | Xiaomi: *Debug USB (Setelan keamanan)*. Oppo/Realme: *Nonaktifkan pemantauan izin*. |
 | Tidak bisa lewat Tailscale | Pastikan VPN Tailscale di HP benar-benar *Connected*. |
 | Sambungan mati saat kabel dicabut | Pakai aplikasi pendamping. |
-| Notifikasi tidak muncul (aplikasi pendamping) | Di HP, cari **Akses notifikasi**, matikan lalu nyalakan PhoneDesk. |
+| Notifikasi tidak muncul atau tidak bisa dihapus | Di HP, cari **Akses notifikasi**, matikan lalu nyalakan PhoneDesk. Xiaomi: nyalakan juga **Mulai otomatis**. |
 | Aplikasi di HP mati sendiri | Matikan penghematan baterai dan izinkan mulai otomatis. |
 
 ## Status pengujian
@@ -120,14 +138,16 @@ Panduan dikenali dari layar kunci bawaan Android. Pada tampilan kunci buatan pab
 - Mode adb: emulator Android 14, serta Oppo CPH1923 (Android 9) lewat USB dan Tailscale.
 - Aplikasi pendamping: emulator Android 9, dan sudah berhasil dipakai di Oppo CPH1923 (Android 9).
   Belum diuji di Android 10 ke atas.
-- Sentuhan langsung, pengendali keterlambatan, dan panduan layar kunci: baru diuji di emulator Android 9.
+- Sentuhan langsung, pengendali keterlambatan, panduan layar kunci, dan hapus semua notifikasi: diuji di emulator
+  Android 9. Di Xiaomi (Android 16), panduan layar pola sudah terbaca oleh aplikasinya.
 
 ## Batasan
 
 - Suara HP tidak diteruskan.
 - Hanya Android.
 - Aplikasi yang melarang tangkapan layar (mis. perbankan) tampil hitam.
-- Mode adb: notifikasi dibaca tiap ±2,5 detik; bisa dilihat dan dibuka, tidak bisa dibalas atau dihapus.
+- Mode adb tanpa aplikasi pendamping: notifikasi dibaca tiap ±2,5 detik; bisa dilihat dan dibuka, tidak bisa
+  dibalas atau dihapus.
 - Mode aplikasi: ketikan diisikan ke kolom yang sedang fokus (Enter di Android 9 tidak mengirim). Saat jaringan lambat,
   gambar diburamkan dan sebagian frame dilewati agar tetap mengikuti HP. Di Android 14 ke atas, izin rekam layar diminta setiap kali tersambung.
 
@@ -152,6 +172,7 @@ bash android/build.sh     # bangun ulang APK (butuh Android SDK dan JDK)
 | `public/` | Antarmuka web |
 | `android/` | Kode aplikasi pendamping (Java, tanpa Gradle) |
 | `test/` | Tes unit |
+| `windows/` | Peluncur dan pembuat pintasan untuk Windows |
 | `vendor/` | APK pendamping dan `scrcpy-server` |
 
 APK ditandatangani dengan kunci lokal yang dibuat saat membangun. Kalau kamu membangun ulang di laptop lain,

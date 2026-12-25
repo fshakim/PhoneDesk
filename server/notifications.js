@@ -64,8 +64,31 @@ export function parseNotifications(dump) {
 
 const escapeMarkup = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+// Teks notifikasi dikirim lewat variabel lingkungan, tidak pernah disisipkan ke dalam skrip.
+const TOAST_SCRIPT = [
+  "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null",
+  "$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)",
+  "$text = $xml.GetElementsByTagName('text')",
+  "$text.Item(0).AppendChild($xml.CreateTextNode($env:PHONEDESK_TITLE)) | Out-Null",
+  "$text.Item(1).AppendChild($xml.CreateTextNode($env:PHONEDESK_BODY)) | Out-Null",
+  "$app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'",
+  "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))",
+].join('; ');
+
+export function notifyCommand(title, body, platform = process.platform) {
+  if (platform === 'win32') {
+    return {
+      cmd: 'powershell.exe',
+      args: ['-NoProfile', '-NonInteractive', '-Command', TOAST_SCRIPT],
+      env: { PHONEDESK_TITLE: title, PHONEDESK_BODY: body },
+    };
+  }
+  return { cmd: 'notify-send', args: ['-a', 'PhoneDesk', '-i', 'phone', '--', title, escapeMarkup(body)], env: {} };
+}
+
 function desktopNotify(n) {
-  execFile('notify-send', ['-a', 'PhoneDesk', '-i', 'phone', '--', `${n.app}: ${n.title}`.slice(0, 120), escapeMarkup(n.text.slice(0, 300))], () => {});
+  const { cmd, args, env } = notifyCommand(`${n.app}: ${n.title}`.slice(0, 120), n.text.slice(0, 300));
+  execFile(cmd, args, { env: { ...process.env, ...env }, windowsHide: true }, () => {});
 }
 
 // Memunculkan notifikasi desktop untuk yang baru saja; daftar pertama hanya dicatat.

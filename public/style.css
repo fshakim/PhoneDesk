@@ -30,6 +30,7 @@ header img { width: 26px; height: 26px; }
 h1 { font-size: 18px; margin: 0; }
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 8px; }
 header h2 { margin: 4px 0; }
+#dismissAll { margin-left: auto; font-size: 12px; padding: 3px 10px; }
 input, select, button {
   font: inherit;
   color: inherit;

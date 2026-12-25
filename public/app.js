@@ -306,14 +306,21 @@ function renderDiscovered(found) {
 function renderNotifications() {
   const list = $('notifications');
   const shown = notifications.filter((n) => $('showOngoing').checked || !n.ongoing);
+  $('dismissAll').hidden = !notifications.some((n) => n.canDismiss);
   if (!shown.length) {
     list.replaceChildren(el('li', { className: 'empty', textContent: active ? 'Tidak ada notifikasi' : 'Sambungkan HP untuk melihat notifikasi' }));
     return;
   }
   list.replaceChildren(...shown.map(renderNotification));
+  // Daftar lewat adb saja tidak punya tanda canDismiss sama sekali.
+  if (shown.every((n) => n.canDismiss === undefined)) {
+    list.append(el('li', { className: 'empty', textContent: 'Untuk membalas dan menghapus, pasang aplikasi pendamping dan aktifkan akses notifikasinya.' }));
+  }
   // Daftar digambar ulang tiap ada pembaruan; kembalikan fokus ke balasan yang sedang diketik.
   list.querySelector('.reply input')?.focus();
 }
+
+$('dismissAll').onclick = () => send({ t: 'dismissAll' });
 
 function renderNotification(n) {
   const open = () => send({ t: 'openNotification', key: n.key, pkg: n.pkg });

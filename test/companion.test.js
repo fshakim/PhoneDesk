@@ -50,7 +50,8 @@ test('sesi pendamping: salam, video, dan berkas kunci privat', async () => {
   assert.equal(String(await packet), 'video');
   assert.equal(name, 'HP Uji');
   assert.equal(hello.maxSize, 800);
-  assert.equal(statSync(join(process.env.PHONEDESK_CONFIG, 'config.json')).mode & 0o077, 0);
+  // Windows tidak memakai bit izin ala Unix.
+  if (process.platform !== 'win32') assert.equal(statSync(join(process.env.PHONEDESK_CONFIG, 'config.json')).mode & 0o077, 0);
   session.stop();
   server.close();
 });

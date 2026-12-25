@@ -4,19 +4,42 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export const CONFIG_DIR = process.env.PHONEDESK_CONFIG || join(homedir(), '.config', 'phonedesk');
+// Lokasi pengaturan dan adb berbeda di Windows; dibuat fungsi supaya bisa diuji di OS mana pun.
+export function configDir(env = process.env, platform = process.platform, home = homedir()) {
+  if (env.PHONEDESK_CONFIG) return env.PHONEDESK_CONFIG;
+  if (platform === 'win32') return join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'PhoneDesk');
+  return join(home, '.config', 'phonedesk');
+}
+
+export function adbCandidates(env = process.env, platform = process.platform, home = homedir()) {
+  const places = platform === 'win32'
+    ? [
+        join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'Android', 'Sdk', 'platform-tools', 'adb.exe'),
+        'C:\\platform-tools\\adb.exe',
+        join(home, 'platform-tools', 'adb.exe'),
+        join(home, 'Downloads', 'platform-tools', 'adb.exe'),
+        join(home, 'scrcpy', 'adb.exe'),
+      ]
+    : [
+        join(home, 'Android/Sdk/platform-tools/adb'),
+        join(home, '.local/platform-tools/adb'),
+        join(home, 'Downloads/scrcpy/adb'),
+      ];
+  return [env.PHONEDESK_ADB, ...places].filter(Boolean);
+}
+
+export const CONFIG_DIR = configDir();
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
 
-export const ADB = [
-  process.env.PHONEDESK_ADB,
-  join(homedir(), 'Android/Sdk/platform-tools/adb'),
-  join(homedir(), '.local/platform-tools/adb'),
-  join(homedir(), 'Downloads/scrcpy/adb'),
-].find((p) => p && existsSync(p)) || 'adb';
+export const ADB = adbCandidates().find((p) => existsSync(p)) || 'adb';
+
+// Installer Tailscale di Windows tidak selalu menambahkan dirinya ke PATH.
+const windowsTailscale = join(process.env.ProgramFiles || 'C:\\Program Files', 'Tailscale', 'tailscale.exe');
+export const TAILSCALE = process.platform === 'win32' && existsSync(windowsTailscale) ? windowsTailscale : 'tailscale';
 
 export function run(cmd, args, { timeout = 15000, encoding = 'utf8' } = {}) {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout, encoding, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(cmd, args, { timeout, encoding, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
       if (err) {
         const detail = String(stderr || stdout || err.message).trim();
         reject(new Error(err.code === 'ENOENT' ? `${cmd} tidak ditemukan` : detail || err.message));
@@ -27,7 +50,7 @@ export function run(cmd, args, { timeout = 15000, encoding = 'utf8' } = {}) {
 
 export const adb = (args, opts) => run(ADB, args, opts);
 export const shell = (serial, command, opts) => adb(['-s', serial, 'shell', command], opts);
-export const spawnShell = (serial, args) => spawn(ADB, ['-s', serial, 'shell', ...args]);
+export const spawnShell = (serial, args) => spawn(ADB, ['-s', serial, 'shell', ...args], { windowsHide: true });
 
 export function parseDevices(output) {
   return output
@@ -172,7 +195,7 @@ export function parseTailscale(json) {
 export async function discover() {
   const [mdns, tailscale] = await Promise.allSettled([
     adb(['mdns', 'services']).then(parseMdns),
-    run('tailscale', ['status', '--json']).then(parseTailscale),
+    run(TAILSCALE, ['status', '--json']).then(parseTailscale),
   ]);
   const saved = savedAddresses().map((a) => {
     const [host, port] = a.split(':');

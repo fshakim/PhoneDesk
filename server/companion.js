@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID }
 import { EventEmitter } from 'node:events';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { adb, loadConfig, parseIpAddresses, parseTailscale, run, shell, updateConfig } from './adb.js';
+import { adb, loadConfig, parseIpAddresses, parseTailscale, run, shell, updateConfig, TAILSCALE } from './adb.js';
 import { QUALITY, Reader } from './scrcpy.js';
 
 export const PORT = 27185;
@@ -125,14 +125,18 @@ export const companionDevices = () =>
 export class CompanionSession extends EventEmitter {
   #companion;
   #quality;
+  #video;
+  version = 1;
   #socket;
   #sendKey;
   #sent = 0;
   #stopped = false;
   #ping;
 
-  constructor(serial, quality = 'sedang') {
+  // video: false dipakai mode adb, yang hanya butuh notifikasi dan panduan layar kunci.
+  constructor(serial, quality = 'sedang', { video = true } = {}) {
     super();
+    this.#video = video;
     this.#companion = companions().find((c) => serialOf(c) === serial);
     this.#quality = QUALITY[quality] || QUALITY.sedang;
   }
@@ -153,7 +157,7 @@ export class CompanionSession extends EventEmitter {
     const serverNonce = Buffer.from(await reader.read(16));
     this.#sendKey = deriveKey(c.key, 'c2s', clientNonce, serverNonce);
     const receiveKey = deriveKey(c.key, 's2c', clientNonce, serverNonce);
-    this.command({ t: 'hello', ...this.#quality });
+    this.command({ t: 'hello', ...this.#quality, video: this.#video });
 
     this.#socket.setTimeout(15000, () => this.stop('HP tidak merespons'));
     this.#ping = setInterval(() => this.command({ t: 'ping' }), 5000);
@@ -181,6 +185,7 @@ export class CompanionSession extends EventEmitter {
 
   #onMessage(m, greeted) {
     if (m.t === 'hello') {
+      this.version = m.v || 1;
       // HP melaporkan alamatnya sendiri, jadi IP baru (Wi-Fi lain, Tailscale) ikut tersimpan.
       const ips = (m.ips || []).filter((ip) => /^\d+\.\d+\.\d+\.\d+$/.test(ip));
       const names = this.#companion.hosts.filter((h) => !/^\d+\./.test(h));
@@ -209,8 +214,11 @@ export class CompanionSession extends EventEmitter {
 
 export async function install(serial, progress = () => {}) {
   progress('Memasang aplikasi di HP… lihat layar HP bila muncul konfirmasi.');
+  // Pasang untuk pengguna yang sedang aktif. Tanpa ini, HP dengan pengguna kedua (mis. Ruang Aman Xiaomi)
+  // yang pernah menghapus aplikasinya di ruang utama hanya memperbarui salinan di ruang kedua.
+  const user = (await shell(serial, 'am get-current-user')).trim().match(/^\d+$/)?.[0] || '0';
   try {
-    await adb(['-s', serial, 'install', '-r', '-g', APK], { timeout: 180000 });
+    await adb(['-s', serial, 'install', '-r', '-g', '--user', user, APK], { timeout: 180000 });
   } catch (e) {
     if (/UPDATE_INCOMPATIBLE|signatures do not match/i.test(e.message)) {
       throw new Error('Versi lama ditandatangani kunci lain. Hapus aplikasi PhoneDesk di HP lalu coba lagi.');
@@ -235,6 +243,10 @@ export async function install(serial, progress = () => {}) {
   await attempt('notifikasi', `cmd notification disallow_listener ${listener}; sleep 1; cmd notification allow_listener ${listener}`);
   await attempt('rotasi', `appops set ${PACKAGE} WRITE_SETTINGS allow`);
   await attempt('tanpa penghematan baterai', `dumpsys deviceidle whitelist +${PACKAGE}`);
+  // HyperOS/MIUI tidak menjalankan layanan notifikasi tanpa izin "Mulai otomatis" (operasi 10008).
+  if (/xiaomi/i.test(await shell(serial, 'getprop ro.product.manufacturer'))) {
+    await attempt('mulai otomatis', `appops set ${PACKAGE} 10008 allow`);
+  }
   const enabled = (await shell(serial, 'settings get secure enabled_accessibility_services')).trim();
   // Nama layanan hanya berisi huruf, titik, garis miring, dan titik dua.
   const others = (enabled && enabled !== 'null' ? enabled.split(':') : []).filter((s) => s !== control && /^[\w./$]+$/.test(s));
@@ -252,7 +264,7 @@ export async function install(serial, progress = () => {}) {
   const hosts = parseIpAddresses(await shell(serial, 'ip -o -f inet addr show')).map((i) => i.ip);
   // Kalau Tailscale sedang mati saat memasang, cari HP ini di daftar Tailscale laptop.
   try {
-    const peers = parseTailscale(await run('tailscale', ['status', '--json']));
+    const peers = parseTailscale(await run(TAILSCALE, ['status', '--json']));
     hosts.push(...peers.filter((p) => p.name.toLowerCase() === name.toLowerCase()).map((p) => p.host));
   } catch {
     // Tailscale tidak dipakai

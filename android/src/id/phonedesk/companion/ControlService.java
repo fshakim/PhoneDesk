@@ -271,6 +271,8 @@ public class ControlService extends AccessibilityService {
         }
         for (int visited = 0; !nodes.isEmpty() && visited < 600; visited++) {
             AccessibilityNodeInfo node = nodes.poll();
+            // Tanpa refresh, yang terbaca salinan lama dari sebelum layar PIN/pola terbuka.
+            if (!node.refresh()) continue;
             if (node.isVisibleToUser()) {
                 if (keyLabel(node) != null) keys.add(node);
                 String id = String.valueOf(node.getViewIdResourceName()).toLowerCase(Locale.ROOT);

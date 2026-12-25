@@ -123,6 +123,11 @@ public class NotifService extends NotificationListenerService {
         cancelNotification(key);
     }
 
+    /** Sama seperti "Hapus semua" di HP: notifikasi yang berjalan terus tetap tinggal. */
+    void dismissAll() {
+        cancelAllNotifications();
+    }
+
     boolean reply(String key, String text) {
         StatusBarNotification sbn = find(key);
         Notification.Action action = sbn == null ? null : replyAction(sbn.getNotification());

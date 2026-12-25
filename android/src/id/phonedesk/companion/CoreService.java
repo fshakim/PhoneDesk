@@ -194,14 +194,28 @@ public class CoreService extends Service {
     private void begin(Session next, JSONObject hello) {
         if (session != null) session.close();
         session = next;
-        main.removeCallbacks(releaseCapture);
+        next.wantsVideo = hello.optBoolean("video", true);
+        if (next.wantsVideo) {
+            main.removeCallbacks(releaseCapture);
+        } else {
+            if (streamer != null) {
+                streamer.stop();
+                streamer = null;
+            }
+            if (ControlService.instance != null) {
+                ControlService.instance.release();
+                ControlService.instance.restoreRotation();
+            }
+            main.postDelayed(releaseCapture, RELEASE_CAPTURE_AFTER);
+        }
         cpuLock.acquire(12 * 60 * 60 * 1000L);
         wifiLock.acquire();
-        wake();
+        if (next.wantsVideo) wake();
 
         try {
             JSONObject info = new JSONObject();
             info.put("t", "hello");
+            info.put("v", 2); // 2: hapus semua dan sambungan tanpa video
             info.put("name", Build.MANUFACTURER + " " + Build.MODEL);
             info.put("sdk", Build.VERSION.SDK_INT);
             info.put("ips", new JSONArray(ipAddresses()));
@@ -219,6 +233,7 @@ public class CoreService extends Service {
         lastGuide = "[]";
         main.removeCallbacks(pushGuide);
         main.post(pushGuide);
+        if (!next.wantsVideo) return;
         if (ControlService.instance == null) {
             send(message("error", "msg", "Kendali belum aktif: nyalakan PhoneDesk di Setelan > Aksesibilitas HP."));
         }
@@ -256,7 +271,7 @@ public class CoreService extends Service {
     };
 
     private void startCapture() {
-        if (session == null) return;
+        if (session == null || !session.wantsVideo) return;
         if (projection == null) {
             Context context = ControlService.instance != null ? ControlService.instance : this;
             context.startActivity(new Intent(context, CaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -334,6 +349,9 @@ public class CoreService extends Service {
                 return;
             case "dismiss":
                 if (notifications != null) notifications.dismiss(m.optString("key"));
+                return;
+            case "dismissAll":
+                if (notifications != null) notifications.dismissAll();
                 return;
             case "reply":
                 boolean sent = notifications != null && notifications.reply(m.optString("key"), m.optString("text"));

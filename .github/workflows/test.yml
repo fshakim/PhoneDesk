@@ -1,0 +1,30 @@
+name: Tes
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
+      - name: Peluncur, notifikasi, dan pintasan Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node windows/launch.js --no-browser
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Invoke-WebRequest http://127.0.0.1:27184/ -UseBasicParsing | Out-Null
+          node -e "import('./server/notifications.js').then(({notifyCommand}) => { const c = notifyCommand('Tes', 'Isi'); const r = require('child_process').spawnSync(c.cmd, c.args, { env: { ...process.env, ...c.env }, encoding: 'utf8' }); console.log(r.stdout, r.stderr); process.exit(r.status) })"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows/install-shortcut.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmd /c "phonedesk.cmd < NUL"

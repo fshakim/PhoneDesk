@@ -2,7 +2,7 @@
 
 [Bahasa Indonesia](README.md) · **English**
 
-View and control an Android phone from a Linux laptop over USB, the same network (Wi-Fi/LAN), or
+View and control an Android phone from a Linux or Windows laptop over USB, the same network (Wi-Fi/LAN), or
 [Tailscale](https://tailscale.com). The phone screen, its notifications and the control buttons live in one window.
 
 > The application interface is in Indonesian. Button names below are given as they appear on screen.
@@ -12,7 +12,7 @@ View and control an Android phone from a Linux laptop over USB, the same network
 - **Phone screen** on the laptop: click to tap, drag to swipe, type with the laptop keyboard.
 - **Phone notifications** in a side panel and as desktop notifications.
 - **Controls:** Back, Home, Recents, volume, power, media, notification shade, rotate, screenshot, full screen.
-- **Reply to and dismiss notifications** (with the companion app).
+- **Reply to, dismiss and clear all notifications** (needs the companion app; works in both modes).
 - **Phone discovery** on the LAN and Tailscale.
 - Three video quality presets to match your network speed.
 
@@ -22,14 +22,14 @@ View and control an Android phone from a Linux laptop over USB, the same network
 |---|---|---|
 | App installed on the phone | No | Once |
 | Works without a cable | Depends on the phone | Yes |
-| Reply / dismiss notifications | No | Yes |
+| Reply / dismiss notifications | If the companion app is installed | Yes |
 | Touch and typing | Smoother | Live; text is inserted into fields |
 | Turn the phone screen off while mirroring | Yes | No |
 | Android version | 5 and up | 9 and up |
 
 ## Requirements
 
-- Linux (developed on Linux Mint 22.3)
+- Linux (developed on Linux Mint 22.3) or Windows 10/11 ([see below](#windows))
 - Node.js 20 or newer
 - `adb` (Android platform-tools)
 - Google Chrome or Chromium (WebCodecs is needed for video)
@@ -44,6 +44,24 @@ npm install                 # once
 bash phonedesk.sh           # open the app
 bash install-shortcut.sh    # optional: add it to the application menu
 ```
+
+## Windows
+
+1. Install the LTS version of [Node.js](https://nodejs.org).
+2. Download [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) and extract it to
+   `C:\platform-tools` (not needed if Android Studio is already installed).
+3. Download this project (`git clone` or **Code → Download ZIP**), then double-click **`phonedesk.cmd`**.
+   Dependencies are installed automatically the first time.
+4. Optional, create Desktop and Start menu shortcuts:
+   `powershell -ExecutionPolicy Bypass -File windows\install-shortcut.ps1`
+
+PhoneDesk opens in Google Chrome, or in Microsoft Edge if Chrome is missing. Some phones need a
+[USB driver](https://developer.android.com/studio/run/oem-usb) before Windows sees them.
+
+Settings are stored in `%APPDATA%\PhoneDesk`. Desktop notifications appear under the name *Windows PowerShell*.
+If the companion app was installed from another computer, install it again from this one.
+
+> Windows support has **not been tested on a real Windows machine** yet.
 
 ## Phone setup (once)
 
@@ -114,7 +132,7 @@ The guides are recognised from the stock Android lock screen. On a manufacturer'
 | Screen shows but clicks do nothing | Xiaomi: *USB debugging (Security settings)*. Oppo/Realme: *Disable permission monitoring*. |
 | Cannot connect over Tailscale | Check that the Tailscale VPN on the phone really is *Connected*. |
 | Connection drops when unplugging | Use the companion app. |
-| No notifications (companion app) | On the phone, open **Notification access**, turn PhoneDesk off and on again. |
+| Notifications missing or cannot be dismissed | On the phone, open **Notification access**, turn PhoneDesk off and on again. Xiaomi: also enable **Autostart**. |
 | The phone app gets killed | Disable battery optimisation and allow auto-start. |
 
 ## Test status
@@ -122,14 +140,16 @@ The guides are recognised from the stock Android lock screen. On a manufacturer'
 - adb mode: Android 14 emulator, and an Oppo CPH1923 (Android 9) over USB and Tailscale.
 - Companion app: Android 9 emulator, and used successfully on an Oppo CPH1923 (Android 9).
   Not yet tested on Android 10 and up.
-- Live gestures, latency control and lock screen guides: tested on the Android 9 emulator only.
+- Live gestures, latency control, lock screen guides and clear-all notifications: tested on the Android 9 emulator.
+  On a Xiaomi (Android 16) the app does read the pattern lock screen.
 
 ## Limitations
 
 - Phone audio is not forwarded.
 - Android only.
 - Apps that block screen capture (banking apps, for example) show a black screen.
-- adb mode: notifications are polled about every 2.5 seconds; you can view and open them, but not reply or dismiss.
+- adb mode without the companion app: notifications are polled about every 2.5 seconds; you can view and open
+  them, but not reply or dismiss.
 - App mode: text is inserted into the focused field (Enter does not send on Android 9). On a slow network the picture
   gets blurrier and some frames are skipped so it keeps up with the phone. On Android 14 and up, screen capture consent is asked on every connection.
 
@@ -154,6 +174,7 @@ bash android/build.sh     # rebuild the APK (needs the Android SDK and a JDK)
 | `public/` | Web interface |
 | `android/` | Companion app source (Java, no Gradle) |
 | `test/` | Unit tests |
+| `windows/` | Windows launcher and shortcut installer |
 | `vendor/` | Companion APK and `scrcpy-server` |
 
 The APK is signed with a local key generated at build time. If you rebuild it on another machine, uninstall the old

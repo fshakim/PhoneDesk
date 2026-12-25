@@ -47,6 +47,7 @@ final class Session {
     int maxSize = 1280;
     int bitRate = 4_000_000;
     int maxFps = 30;
+    boolean wantsVideo = true; // false: laptop hanya butuh notifikasi dan panduan layar kunci
 
     Session(CoreService service, Socket socket, Channel channel) {
         this.service = service;
