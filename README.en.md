@@ -61,7 +61,8 @@ PhoneDesk opens in Google Chrome, or in Microsoft Edge if Chrome is missing. Som
 Settings are stored in `%APPDATA%\PhoneDesk`. Desktop notifications appear under the name *Windows PowerShell*.
 If the companion app was installed from another computer, install it again from this one.
 
-> Windows support has **not been tested on a real Windows machine** yet.
+> On a GitHub Actions Windows machine the tests, launcher, notification script and shortcut installer run.
+> It has **not been tested with a phone connected to a Windows computer** yet.
 
 ## Phone setup (once)
 

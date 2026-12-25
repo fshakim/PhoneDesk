@@ -59,7 +59,8 @@ PhoneDesk terbuka di Google Chrome, atau Microsoft Edge bila Chrome tidak ada. S
 Pengaturan disimpan di `%APPDATA%\PhoneDesk`. Notifikasi desktop muncul atas nama *Windows PowerShell*.
 Kalau pernah memasang aplikasi pendamping dari laptop lain, pasang ulang dari laptop ini.
 
-> Dukungan Windows **belum diuji di komputer Windows asli**.
+> Di mesin Windows milik GitHub Actions, tes, peluncur, skrip notifikasi, dan pembuat pintasan sudah berjalan.
+> **Belum diuji dengan HP yang tersambung ke komputer Windows.**
 
 ## Persiapan di HP (sekali saja)
 
