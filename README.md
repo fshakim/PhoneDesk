@@ -1,1 +1,155 @@
 # PhoneDesk
+
+**Bahasa Indonesia** · [English](README.en.md)
+
+Tampilkan dan kendalikan HP Android dari laptop Linux, lewat USB, jaringan yang sama (Wi-Fi/LAN), atau
+[Tailscale](https://tailscale.com). Layar HP, notifikasi, dan tombol kendali ada dalam satu jendela.
+
+## Fitur
+
+- **Layar HP** tampil di laptop: klik untuk mengetuk, geser untuk mengusap, ketik dari keyboard laptop.
+- **Notifikasi** HP di panel samping dan sebagai notifikasi desktop.
+- **Tombol kendali:** Kembali, Beranda, Terbaru, volume, daya, media, panel notifikasi, rotasi, foto layar, layar penuh.
+- **Balas dan hapus notifikasi** (lewat aplikasi pendamping).
+- **Cari HP otomatis** di LAN dan Tailscale.
+- Tiga pilihan kualitas video untuk menyesuaikan kecepatan jaringan.
+
+## Dua cara menyambungkan
+
+| | **Mode adb** ([scrcpy](https://github.com/Genymobile/scrcpy)) | **Aplikasi pendamping** |
+|---|---|---|
+| Pasang aplikasi di HP | Tidak perlu | Sekali |
+| Tanpa kabel | Tergantung HP | Ya |
+| Balas / hapus notifikasi | Tidak | Ya |
+| Sentuh dan ketik | Lebih mulus | Gerakan dijalankan saat mouse dilepas |
+| Matikan layar HP sambil dipantau | Bisa | Tidak |
+| Versi Android | 5 ke atas | 9 ke atas |
+
+## Kebutuhan
+
+- Linux (dikembangkan di Linux Mint 22.3)
+- Node.js 20 atau lebih baru
+- `adb` (Android platform-tools)
+- Google Chrome atau Chromium (dibutuhkan WebCodecs untuk video)
+- `notify-send` untuk notifikasi desktop
+
+## Pemasangan
+
+```bash
+git clone https://github.com/fshakim/PhoneDesk.git
+cd PhoneDesk
+npm install                 # sekali saja
+bash phonedesk.sh           # buka aplikasinya
+bash install-shortcut.sh    # opsional: masukkan ke menu aplikasi
+```
+
+## Persiapan di HP (sekali saja)
+
+1. Setelan → Tentang ponsel → ketuk **Nomor build** 7 kali.
+2. Opsi pengembang → aktifkan **Proses debug USB**.
+3. Xiaomi/Redmi/POCO: aktifkan juga **Debug USB (Setelan keamanan)**, supaya bisa diklik dari laptop.
+4. Colok kabel USB, centang **Selalu izinkan**, lalu ketuk **Izinkan**. Layar HP langsung tampil.
+
+## Tanpa kabel: aplikasi pendamping (disarankan)
+
+1. Sambungkan HP lewat USB.
+2. Tekan **Pasang aplikasi pendamping** pada HP di daftar perangkat. PhoneDesk memasang APK, memberi izin
+   (rekam layar, akses notifikasi, aksesibilitas, ubah setelan sistem, bebas penghematan baterai),
+   dan memasangkan kunci.
+3. Cabut kabel. HP muncul sebagai **Aplikasi di HP** dan tersambung lewat Wi-Fi atau Tailscale.
+4. Di HP, izinkan PhoneDesk berjalan di latar belakang / mulai otomatis (penting di Oppo dan Xiaomi).
+
+Kalau ada izin yang gagal diberikan otomatis, buka aplikasi PhoneDesk di HP; yang bertanda ✗ bisa dinyalakan di sana.
+
+**Tanpa kabel sama sekali:** pasang [`vendor/phonedesk-companion.apk`](vendor/phonedesk-companion.apk) secara manual,
+nyalakan izinnya di aplikasi, lalu di laptop pakai **Tambah HP dengan kode**.
+
+**Melepas:** tekan **Hapus** di daftar perangkat, lalu hapus aplikasi PhoneDesk di HP.
+
+## Tanpa kabel: debug nirkabel (mode adb)
+
+- **Jadikan nirkabel:** saat HP tersambung USB, tekan tombol ini lalu cabut kabel. Perlu diulang setelah HP di-restart.
+- **Pairing (Android 11+):** Opsi pengembang → *Proses debug nirkabel* → *Pasangkan perangkat dengan kode*.
+  Isi IP, port, dan kodenya di form pairing, lalu sambungkan memakai IP dan port di halaman
+  *Proses debug nirkabel* (port-nya berbeda dari port pairing).
+
+> **Sebagian HP mematikan debug begitu kabel dicabut.** Ini terlihat di Oppo CPH1923 (Android 9).
+> Untuk HP seperti itu, pakai aplikasi pendamping.
+
+## Tailscale
+
+Pasang Tailscale di HP dan laptop dengan akun yang sama, pastikan statusnya *Connected* di keduanya, lalu tekan
+**Cari HP di jaringan**. Lewat data seluler, pilih kualitas **Hemat**.
+
+## Kendali
+
+| Di laptop | Di HP |
+|---|---|
+| Klik / tahan / geser | Sentuh / tekan lama / usap |
+| Roda mouse | Gulir |
+| Klik kanan / Esc | Kembali |
+| Klik tengah | Beranda |
+| Ketik (setelah klik layar) | Mengetik |
+| Ctrl+V | Tempel clipboard laptop |
+
+Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke folder unduhan browser.
+
+## Masalah umum
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| HP tidak muncul saat dicolok | Coba kabel data lain; sebagian kabel hanya untuk mengisi daya. |
+| Status *unauthorized* | Buka layar HP, centang **Selalu izinkan**, ketuk **Izinkan**. |
+| Tampil tetapi tidak bisa diklik | Xiaomi: *Debug USB (Setelan keamanan)*. Oppo/Realme: *Nonaktifkan pemantauan izin*. |
+| Tidak bisa lewat Tailscale | Pastikan VPN Tailscale di HP benar-benar *Connected*. |
+| Sambungan mati saat kabel dicabut | Pakai aplikasi pendamping. |
+| Aplikasi di HP mati sendiri | Matikan penghematan baterai dan izinkan mulai otomatis. |
+
+## Status pengujian
+
+- Mode adb: emulator Android 14, serta Oppo CPH1923 (Android 9) lewat USB dan Tailscale.
+- Aplikasi pendamping: emulator Android 9. **Belum diuji di HP asli** maupun Android 10 ke atas.
+
+## Batasan
+
+- Suara HP tidak diteruskan.
+- Hanya Android.
+- Aplikasi yang melarang tangkapan layar (mis. perbankan) tampil hitam.
+- Mode adb: notifikasi dibaca tiap ±2,5 detik; bisa dilihat dan dibuka, tidak bisa dibalas atau dihapus.
+- Mode aplikasi: ketikan diisikan ke kolom yang sedang fokus (Enter di Android 9 tidak mengirim), dan seret-lepas
+  baru terlihat setelah mouse dilepas. Di Android 14 ke atas, izin rekam layar diminta setiap kali tersambung.
+
+## Keamanan
+
+- Server di laptop hanya mendengarkan di `127.0.0.1` dan memakai token.
+- Aplikasi di HP mendengarkan di port 27185, hanya untuk alamat lokal/Tailscale. Data dienkripsi (AES-256-GCM)
+  dengan kunci pasangan. Kunci disimpan di `~/.config/phonedesk/config.json` (hanya terbaca pemiliknya).
+- Pemegang kunci pasangan bisa melihat dan mengendalikan HP. Jangan dibagikan.
+- **Jadikan nirkabel** membuka port adb 5555 di HP sampai HP di-restart. Hindari di Wi-Fi publik.
+
+## Pengembangan
+
+```bash
+npm test                  # tes unit
+bash android/build.sh     # bangun ulang APK (butuh Android SDK dan JDK)
+```
+
+| Folder | Isi |
+|---|---|
+| `server/` | Server Node.js: adb, protokol scrcpy, aplikasi pendamping, notifikasi |
+| `public/` | Antarmuka web |
+| `android/` | Kode aplikasi pendamping (Java, tanpa Gradle) |
+| `test/` | Tes unit |
+| `vendor/` | APK pendamping dan `scrcpy-server` |
+
+APK ditandatangani dengan kunci lokal yang dibuat saat membangun. Kalau kamu membangun ulang di laptop lain,
+hapus dulu versi lama di HP sebelum memasang.
+
+Pengaturan lewat variabel lingkungan: `PHONEDESK_PORT` (default 27184), `PHONEDESK_ADB` (lokasi adb),
+`PHONEDESK_CONFIG` (default `~/.config/phonedesk`).
+
+## Komponen pihak ketiga
+
+- `vendor/scrcpy-server` adalah server dari [scrcpy](https://github.com/Genymobile/scrcpy) 4.0,
+  lisensi [Apache 2.0](vendor/scrcpy-LICENSE).
+- [ws](https://github.com/websockets/ws), lisensi MIT.

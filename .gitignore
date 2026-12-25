@@ -1,0 +1,6 @@
+node_modules/
+*.log
+*.keystore
+*.idsig
+.env
+android/build/

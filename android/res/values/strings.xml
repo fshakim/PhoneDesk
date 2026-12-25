@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhoneDesk</string>
+    <string name="accessibility_description">Diperlukan agar laptop yang sudah dipasangkan bisa mengetuk, mengusap, mengetik, dan menekan tombol Kembali/Beranda di HP ini.</string>
+</resources>

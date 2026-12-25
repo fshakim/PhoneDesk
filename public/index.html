@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhoneDesk</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="panel" id="left">
+    <header><img src="icon.svg" alt=""><h1>PhoneDesk</h1></header>
+
+    <section>
+      <h2>Perangkat</h2>
+      <ul id="devices" class="list"></ul>
+      <label class="row">Kualitas
+        <select id="quality">
+          <option value="hemat">Hemat (jaringan lambat)</option>
+          <option value="sedang" selected>Sedang</option>
+          <option value="tinggi">Tinggi (USB / Wi-Fi cepat)</option>
+        </select>
+      </label>
+    </section>
+
+    <section>
+      <h2>Sambungkan lewat jaringan</h2>
+      <form id="connectForm">
+        <input id="host" placeholder="IP HP (LAN atau Tailscale)" autocomplete="off" required>
+        <input id="port" type="number" value="5555" min="1" max="65535" aria-label="Port">
+        <button>Sambung</button>
+      </form>
+      <button id="discover" class="wide">Cari HP di jaringan</button>
+      <ul id="discovered" class="list"></ul>
+
+      <details>
+        <summary>Pairing tanpa kabel (Android 11+)</summary>
+        <p>Di HP: Opsi pengembang → Proses debug nirkabel → Pasangkan perangkat dengan kode.</p>
+        <form id="pairForm">
+          <input id="pairHost" placeholder="IP HP" autocomplete="off" required>
+          <input id="pairPort" type="number" placeholder="Port" aria-label="Port pairing" required>
+          <input id="pairCode" placeholder="Kode 6 angka" inputmode="numeric" pattern="\d{6}" autocomplete="off" required>
+          <button>Pasangkan</button>
+        </form>
+      </details>
+
+      <details>
+        <summary>Tambah HP dengan kode</summary>
+        <p>Untuk HP yang sudah dipasangi aplikasi PhoneDesk tanpa kabel. Alamat dan kodenya tampil di aplikasi HP.</p>
+        <form id="codeForm">
+          <input id="codeHost" class="full" placeholder="IP HP (Wi-Fi atau Tailscale)" autocomplete="off" required>
+          <input id="code" class="full" placeholder="Kode pasangan" autocomplete="off" required>
+          <button>Tambahkan</button>
+        </form>
+      </details>
+
+      <details id="help">
+        <summary>Cara pertama kali</summary>
+        <ol>
+          <li>Di HP: Setelan → Tentang ponsel → ketuk <b>Nomor build</b> 7 kali.</li>
+          <li>Opsi pengembang → aktifkan <b>Proses debug USB</b>.</li>
+          <li>Colok kabel USB, lalu ketuk <b>Izinkan</b> di HP.</li>
+          <li>Tekan <b>Pasang aplikasi pendamping</b> di daftar perangkat, tunggu selesai, lalu cabut kabel.</li>
+        </ol>
+        <p>Di Xiaomi, aktifkan juga <b>Debug USB (Setelan keamanan)</b> agar bisa diklik dari laptop.</p>
+      </details>
+    </section>
+  </aside>
+
+  <main>
+    <div id="stage">
+      <div id="placeholder">
+        <p id="placeholderText">Belum ada HP tersambung.<br>Colok USB atau sambungkan lewat jaringan.</p>
+      </div>
+      <canvas id="screen" tabindex="0" hidden aria-label="Layar HP"></canvas>
+    </div>
+
+    <nav id="controls">
+      <div class="group">
+        <button data-back title="Kembali (Esc)">◀<span>Kembali</span></button>
+        <button data-key="3" title="Beranda">●<span>Beranda</span></button>
+        <button data-key="187" title="Aplikasi terbaru">■<span>Terbaru</span></button>
+      </div>
+      <div class="group">
+        <button data-key="25" title="Volume turun">🔉<span>Vol −</span></button>
+        <button data-key="24" title="Volume naik">🔊<span>Vol +</span></button>
+        <button data-key="164" title="Bisukan">🔇<span>Bisu</span></button>
+        <button data-key="26" title="Tombol daya">⏻<span>Daya</span></button>
+      </div>
+      <div class="group">
+        <button data-key="88" title="Lagu sebelumnya">⏮<span>Sebelum</span></button>
+        <button data-key="85" title="Putar / jeda">⏯<span>Putar</span></button>
+        <button data-key="87" title="Lagu berikutnya">⏭<span>Lanjut</span></button>
+      </div>
+      <div class="group">
+        <button data-send='{"t":"panel"}' title="Buka panel notifikasi di HP">🔔<span>Panel</span></button>
+        <button data-send='{"t":"panel","name":"close"}' title="Tutup panel">✕<span>Tutup</span></button>
+        <button data-send='{"t":"rotate"}' title="Putar layar">⟳<span>Rotasi</span></button>
+        <button id="screenPower" title="Matikan layar HP, tampilan di laptop tetap jalan">🌙<span>Layar HP</span></button>
+        <button data-send='{"t":"screenshot"}' title="Simpan screenshot">📷<span>Foto layar</span></button>
+        <button id="fullscreen" title="Layar penuh">⛶<span>Penuh</span></button>
+      </div>
+    </nav>
+  </main>
+
+  <aside class="panel" id="right">
+    <header><h2>Notifikasi</h2></header>
+    <label class="check"><input type="checkbox" id="desktopNotif" checked> Munculkan di desktop laptop</label>
+    <label class="check"><input type="checkbox" id="showOngoing"> Tampilkan yang berjalan terus</label>
+    <ul id="notifications" class="list"></ul>
+  </aside>
+
+  <div id="toast" role="status" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
