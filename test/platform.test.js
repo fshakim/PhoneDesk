@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { adbCandidates, configDir } from '../server/adb.js';
 import { notifyCommand } from '../server/notifications.js';
 
@@ -13,8 +14,9 @@ test('Windows memakai adb.exe dan folder AppData', () => {
 });
 
 test('Linux tetap seperti semula', () => {
-  assert.ok(adbCandidates({}, 'linux', '/home/u').every((p) => p.endsWith('/adb')));
-  assert.equal(configDir({}, 'linux', '/home/u'), '/home/u/.config/phonedesk');
+  // Pemisah folder mengikuti OS yang menjalankan tes.
+  assert.ok(adbCandidates({}, 'linux', '/home/u').every((p) => /[\\/]adb$/.test(p)));
+  assert.equal(configDir({}, 'linux', '/home/u'), join('/home/u', '.config', 'phonedesk'));
   assert.equal(configDir({ PHONEDESK_CONFIG: '/x' }, 'win32', '/u'), '/x');
 });
 
