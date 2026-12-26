@@ -12,7 +12,9 @@ View and control an Android phone from a Linux or Windows laptop over USB, the s
 - **Phone screen** on the laptop: click to tap, drag to swipe, type with the laptop keyboard.
 - **Phone notifications** in a side panel and as desktop notifications.
 - **Controls:** Back, Home, Recents, volume, power, media, notification shade, rotate, screenshot, full screen.
-- **Reply to, dismiss and clear all notifications** (needs the companion app; works in both modes).
+- **Reply to, dismiss and clear all notifications** (needs the companion app; works in both modes). In USB mode the
+  phone and laptop must also be on the same Wi-Fi or connected through Tailscale.
+- **Lock screen guides:** where the PIN keys or pattern dots are when that screen shows as black on the laptop.
 - **Phone discovery** on the LAN and Tailscale.
 - Three video quality presets to match your network speed.
 
@@ -32,10 +34,10 @@ View and control an Android phone from a Linux or Windows laptop over USB, the s
 - Linux (developed on Linux Mint 22.3) or Windows 10/11 ([see below](#windows))
 - Node.js 20 or newer
 - `adb` (Android platform-tools)
-- Google Chrome or Chromium (WebCodecs is needed for video)
-- `notify-send` for desktop notifications
+- Google Chrome or Chromium, or Microsoft Edge on Windows (WebCodecs is needed for video)
+- Linux: `notify-send` for desktop notifications
 
-## Installation
+## Installation on Linux
 
 ```bash
 git clone https://github.com/fshakim/PhoneDesk.git
@@ -76,7 +78,7 @@ If the companion app was installed from another computer, install it again from 
 1. Connect the phone over USB.
 2. Press **Pasang aplikasi pendamping** (install companion app) on the phone in the device list. PhoneDesk installs
    the APK, grants its permissions (screen capture, notification access, accessibility, modify system settings,
-   battery optimisation exemption) and pairs a key.
+   battery optimisation exemption, plus *Autostart* on Xiaomi) and pairs a key.
 3. Unplug the cable. The phone shows up as **Aplikasi di HP** and connects over Wi-Fi or Tailscale.
 4. On the phone, allow PhoneDesk to run in the background / auto-start (important on Oppo and Xiaomi).
 
@@ -117,10 +119,11 @@ Screenshots are saved to `~/Pictures/PhoneDesk` in adb mode, and to the browser'
 
 ## Lock screen (PIN / pattern)
 
-Android protects the PIN, pattern and password screens, so the companion app may show them as black.
+Android protects the PIN, pattern and password screens, so they may show as black on the laptop: in the companion
+app, and in USB mode on Android 11 and up.
 PhoneDesk draws **position guides**: pattern dots or number keys on top of the screen. Click or draw as usual.
-Only the positions are sent, not the screen contents or what you enter. USB (adb) mode on Android 10 and below
-shows the lock screen itself.
+Only the positions are sent, not the screen contents or what you enter. The guides come from the companion app, so
+it must be installed, for USB mode too. USB mode on Android 10 and below shows the lock screen itself.
 
 The guides are recognised from the stock Android lock screen. On a manufacturer's own lock screen they may not appear.
 
@@ -139,10 +142,9 @@ The guides are recognised from the stock Android lock screen. On a manufacturer'
 ## Test status
 
 - adb mode: Android 14 emulator, and an Oppo CPH1923 (Android 9) over USB and Tailscale.
-- Companion app: Android 9 emulator, and used successfully on an Oppo CPH1923 (Android 9).
-  Not yet tested on Android 10 and up.
-- Live gestures, latency control, lock screen guides and clear-all notifications: tested on the Android 9 emulator.
-  On a Xiaomi (Android 16) the app does read the pattern lock screen.
+- Companion app: Android 9 emulator, Oppo CPH1923 (Android 9) and Xiaomi 2312DRA50G (Android 16, HyperOS).
+- Live gestures, latency control, lock screen guides and clear-all notifications: fully tested on the Android 9
+  emulator. On the Xiaomi, installation, the notification service and pattern lock detection were checked.
 
 ## Limitations
 
@@ -158,7 +160,8 @@ The guides are recognised from the stock Android lock screen. On a manufacturer'
 
 - The laptop server listens on `127.0.0.1` only and requires a token.
 - The phone app listens on port 27185, for local/Tailscale addresses only. Traffic is encrypted (AES-256-GCM)
-  with the pairing key, stored in `~/.config/phonedesk/config.json` (readable by its owner only).
+  with the pairing key, stored in `~/.config/phonedesk/config.json` (readable by its owner only), or
+  `%APPDATA%\PhoneDesk\config.json` on Windows.
 - Anyone holding the pairing key can see and control the phone. Do not share it.
 - **Jadikan nirkabel** opens adb port 5555 on the phone until it is restarted. Avoid it on public Wi-Fi.
 
@@ -182,7 +185,7 @@ The APK is signed with a local key generated at build time. If you rebuild it on
 version from the phone before installing.
 
 Environment variables: `PHONEDESK_PORT` (default 27184), `PHONEDESK_ADB` (path to adb),
-`PHONEDESK_CONFIG` (default `~/.config/phonedesk`).
+`PHONEDESK_CONFIG` (default `~/.config/phonedesk`, on Windows `%APPDATA%\PhoneDesk`).
 
 ## Third-party components
 

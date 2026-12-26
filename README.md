@@ -10,7 +10,9 @@ Tampilkan dan kendalikan HP Android dari laptop Linux atau Windows, lewat USB, j
 - **Layar HP** tampil di laptop: klik untuk mengetuk, geser untuk mengusap, ketik dari keyboard laptop.
 - **Notifikasi** HP di panel samping dan sebagai notifikasi desktop.
 - **Tombol kendali:** Kembali, Beranda, Terbaru, volume, daya, media, panel notifikasi, rotasi, foto layar, layar penuh.
-- **Balas, hapus, dan hapus semua notifikasi** (butuh aplikasi pendamping; berlaku di kedua mode).
+- **Balas, hapus, dan hapus semua notifikasi** (butuh aplikasi pendamping; berlaku di kedua mode). Di mode USB,
+  HP dan laptop juga harus satu Wi-Fi atau terhubung Tailscale.
+- **Panduan layar kunci:** letak tombol PIN atau titik pola saat layarnya tampil hitam di laptop.
 - **Cari HP otomatis** di LAN dan Tailscale.
 - Tiga pilihan kualitas video untuk menyesuaikan kecepatan jaringan.
 
@@ -30,10 +32,10 @@ Tampilkan dan kendalikan HP Android dari laptop Linux atau Windows, lewat USB, j
 - Linux (dikembangkan di Linux Mint 22.3) atau Windows 10/11 ([lihat di bawah](#windows))
 - Node.js 20 atau lebih baru
 - `adb` (Android platform-tools)
-- Google Chrome atau Chromium (dibutuhkan WebCodecs untuk video)
-- `notify-send` untuk notifikasi desktop
+- Google Chrome atau Chromium, atau Microsoft Edge di Windows (dibutuhkan WebCodecs untuk video)
+- Linux: `notify-send` untuk notifikasi desktop
 
-## Pemasangan
+## Pemasangan di Linux
 
 ```bash
 git clone https://github.com/fshakim/PhoneDesk.git
@@ -73,8 +75,8 @@ Kalau pernah memasang aplikasi pendamping dari laptop lain, pasang ulang dari la
 
 1. Sambungkan HP lewat USB.
 2. Tekan **Pasang aplikasi pendamping** pada HP di daftar perangkat. PhoneDesk memasang APK, memberi izin
-   (rekam layar, akses notifikasi, aksesibilitas, ubah setelan sistem, bebas penghematan baterai),
-   dan memasangkan kunci.
+   (rekam layar, akses notifikasi, aksesibilitas, ubah setelan sistem, bebas penghematan baterai, serta
+   *Mulai otomatis* di Xiaomi), dan memasangkan kunci.
 3. Cabut kabel. HP muncul sebagai **Aplikasi di HP** dan tersambung lewat Wi-Fi atau Tailscale.
 4. Di HP, izinkan PhoneDesk berjalan di latar belakang / mulai otomatis (penting di Oppo dan Xiaomi).
 
@@ -115,10 +117,12 @@ Foto layar mode adb disimpan ke `~/Pictures/PhoneDesk`; mode aplikasi masuk ke f
 
 ## Layar kunci (PIN / pola)
 
-Android melindungi layar PIN, pola, dan password, sehingga di aplikasi pendamping bagian itu bisa tampil hitam.
+Android melindungi layar PIN, pola, dan password, sehingga bagian itu bisa tampil hitam di laptop: di aplikasi
+pendamping, dan di mode USB pada Android 11 ke atas.
 PhoneDesk menampilkan **panduan posisi**: titik pola atau tombol angka di atas layar. Klik atau gambar seperti biasa.
-Yang dikirim hanya letaknya, bukan isi layar atau apa yang kamu masukkan. Mode USB (adb) di Android 10 ke bawah
-menampilkan layar kuncinya langsung.
+Yang dikirim hanya letaknya, bukan isi layar atau apa yang kamu masukkan. Panduan berasal dari aplikasi pendamping,
+jadi aplikasinya harus terpasang, juga untuk mode USB. Mode USB di Android 10 ke bawah menampilkan layar kuncinya
+langsung.
 
 Panduan dikenali dari layar kunci bawaan Android. Pada tampilan kunci buatan pabrik HP, panduannya bisa tidak muncul.
 
@@ -137,10 +141,9 @@ Panduan dikenali dari layar kunci bawaan Android. Pada tampilan kunci buatan pab
 ## Status pengujian
 
 - Mode adb: emulator Android 14, serta Oppo CPH1923 (Android 9) lewat USB dan Tailscale.
-- Aplikasi pendamping: emulator Android 9, dan sudah berhasil dipakai di Oppo CPH1923 (Android 9).
-  Belum diuji di Android 10 ke atas.
-- Sentuhan langsung, pengendali keterlambatan, panduan layar kunci, dan hapus semua notifikasi: diuji di emulator
-  Android 9. Di Xiaomi (Android 16), panduan layar pola sudah terbaca oleh aplikasinya.
+- Aplikasi pendamping: emulator Android 9, Oppo CPH1923 (Android 9), dan Xiaomi 2312DRA50G (Android 16, HyperOS).
+- Sentuhan langsung, pengendali keterlambatan, panduan layar kunci, dan hapus semua notifikasi: diuji menyeluruh
+  di emulator Android 9. Di Xiaomi, pemasangan, layanan notifikasi, dan pembacaan layar pola sudah diperiksa.
 
 ## Batasan
 
@@ -156,7 +159,8 @@ Panduan dikenali dari layar kunci bawaan Android. Pada tampilan kunci buatan pab
 
 - Server di laptop hanya mendengarkan di `127.0.0.1` dan memakai token.
 - Aplikasi di HP mendengarkan di port 27185, hanya untuk alamat lokal/Tailscale. Data dienkripsi (AES-256-GCM)
-  dengan kunci pasangan. Kunci disimpan di `~/.config/phonedesk/config.json` (hanya terbaca pemiliknya).
+  dengan kunci pasangan. Kunci disimpan di `~/.config/phonedesk/config.json` (hanya terbaca pemiliknya), atau
+  `%APPDATA%\PhoneDesk\config.json` di Windows.
 - Pemegang kunci pasangan bisa melihat dan mengendalikan HP. Jangan dibagikan.
 - **Jadikan nirkabel** membuka port adb 5555 di HP sampai HP di-restart. Hindari di Wi-Fi publik.
 
@@ -180,7 +184,7 @@ APK ditandatangani dengan kunci lokal yang dibuat saat membangun. Kalau kamu mem
 hapus dulu versi lama di HP sebelum memasang.
 
 Pengaturan lewat variabel lingkungan: `PHONEDESK_PORT` (default 27184), `PHONEDESK_ADB` (lokasi adb),
-`PHONEDESK_CONFIG` (default `~/.config/phonedesk`).
+`PHONEDESK_CONFIG` (default `~/.config/phonedesk`, di Windows `%APPDATA%\PhoneDesk`).
 
 ## Komponen pihak ketiga
 
