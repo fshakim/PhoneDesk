@@ -238,15 +238,16 @@ export async function install(serial, progress = () => {}) {
   };
   const control = `${PACKAGE}/${PACKAGE}.ControlService`;
   await attempt('rekam layar', `appops set ${PACKAGE} PROJECT_MEDIA allow`);
+  // HyperOS/MIUI tidak menjalankan layanan notifikasi tanpa izin "Mulai otomatis" (operasi 10008).
+  // Harus sebelum izin notifikasi: kalau terbalik, sistem menolak layanannya dan tidak mencoba lagi.
+  if (/xiaomi/i.test(await shell(serial, 'getprop ro.product.manufacturer'))) {
+    await attempt('mulai otomatis', `appops set ${PACKAGE} 10008 allow`);
+  }
   // Cabut dulu lalu izinkan lagi: setelah APK diperbarui, layanan notifikasi kadang tidak tersambung ulang.
   const listener = `${PACKAGE}/${PACKAGE}.NotifService`;
   await attempt('notifikasi', `cmd notification disallow_listener ${listener}; sleep 1; cmd notification allow_listener ${listener}`);
   await attempt('rotasi', `appops set ${PACKAGE} WRITE_SETTINGS allow`);
   await attempt('tanpa penghematan baterai', `dumpsys deviceidle whitelist +${PACKAGE}`);
-  // HyperOS/MIUI tidak menjalankan layanan notifikasi tanpa izin "Mulai otomatis" (operasi 10008).
-  if (/xiaomi/i.test(await shell(serial, 'getprop ro.product.manufacturer'))) {
-    await attempt('mulai otomatis', `appops set ${PACKAGE} 10008 allow`);
-  }
   const enabled = (await shell(serial, 'settings get secure enabled_accessibility_services')).trim();
   // Nama layanan hanya berisi huruf, titik, garis miring, dan titik dua.
   const others = (enabled && enabled !== 'null' ? enabled.split(':') : []).filter((s) => s !== control && /^[\w./$]+$/.test(s));
